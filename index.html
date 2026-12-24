@@ -1188,7 +1188,8 @@ const BUILDINGS = [
   { name:"식당",   x:-22, z: 50, color:0xf5f5f4, accent:0xa16a45, icon:"🍱", w:12, d:10, shape:"box", signLift:2, front:{ x:0, z:1 } },   // 참고 그림: 흰 벽, 갈색 지붕
   { name:"카페",   x:-40, z: 50, color:0xfef3c7, accent:0x16a34a, icon:"☕", w:12, d:8, scale:0.8, signScale:0.5 },   // 참고 그림: 크림색 가게 + 초록·흰 차양
   { name:"경찰서", x: 22, z: 45, color:0xf3f4f6, accent:0x2b59c3, icon:"🚔", h:8 },
-  { name:"우체국", x: 56, z: 65, color:0xd64545, accent:0x1c2433, icon:"📮", w:5, h:7, shape:"mailbox", noSign:true, scale:2/3 },   // 관공서 서쪽 옆
+  { name:"우체국", x: 56, z: 65, color:0xd64545, accent:0x1c2433, icon:"📮", w:10.8, h:7, d:15, scale:0.7 },   // 관공서 서쪽 옆 (관공서와 같은 크기, 지붕에 우체통)
+  { name:"우체통", x: 44, z: 65, color:0xd64545, accent:0x1c2433, icon:"📮", w:5, h:7, shape:"mailbox", noSign:true, scale:2/3 },   // 우체국 서쪽 옆 땅에 놓인 큰 우체통 (이전 버전 모양)
   // 동쪽 길 (z=0): 북쪽 z=-18, 남쪽 z=18
   { name:"소방서", x: 45, z:-22, color:0xf0dcb0, accent:0xef4444, icon:"🚒", h:8 },
   { name:"도서관", x: 22, z:-43, color:0xd8e6d4, accent:0x8a6b4f, icon:"📚", w:15, d:9, scale:2/3 },
@@ -1555,6 +1556,26 @@ function addRooftopDecor(g, b, wx, wz, h) {
     fenceBoxes.push({ cx: b.x + (FX + 1) / 2, cz: b.z + FZ, hw: (FX - 1) / 2, hd: 0.3 });     // 남쪽 오른쪽
     fenceBoxes.push({ cx: b.x - FX, cz: b.z, hw: 0.3, hd: FZ });                              // 서쪽
     fenceBoxes.push({ cx: b.x + FX, cz: b.z, hw: 0.3, hd: FZ });                              // 동쪽
+  }
+  if (b.name === '우체국') {
+    // 우체국 지붕 위: 이전 버전의 POST 우체통 모양(상자 몸통 + 둥근 뚜껑 + POST 글씨판)을 작게 올림
+    const mbox = new THREE.MeshLambertMaterial({ color: 0xd64545 });
+    const MW = 3.5, MH = 2.0, MD = 3.5, MR = MW / 2;
+    const mb = new THREE.Mesh(new THREE.BoxGeometry(MW, MH, MD), mbox);
+    mb.position.set(0, h + MH / 2, 0); g.add(mb);
+    const mlid = new THREE.Mesh(new THREE.CylinderGeometry(MR, MR, MD, 28, 1, false, -Math.PI / 2, Math.PI), mbox);
+    mlid.rotation.x = -Math.PI / 2; mlid.position.set(0, h + MH, 0); g.add(mlid);
+    const mpost = makeTextTexture('POST', '#ffffff', '#d64545');
+    [[MW / 2 + 0.1, 0, Math.PI / 2], [-(MW / 2 + 0.1), 0, -Math.PI / 2],
+     [0, MD / 2 + 0.1, 0], [0, -(MD / 2 + 0.1), Math.PI]].forEach(([x, z, ry]) => {
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.6),
+        new THREE.MeshLambertMaterial({ map: mpost, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+      plate.position.set(x, h + MH * 0.85, z); plate.rotation.y = ry; g.add(plate);
+      // 편지 구멍: POST 글씨 바로 위(뚜껑 쪽 가까이)에 검은 홈
+      const mhole = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.16),
+        new THREE.MeshLambertMaterial({ color: 0x1c2433, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+      mhole.position.set(x, h + MH * 0.85 + 0.42, z); mhole.rotation.y = ry; g.add(mhole);
+    });
   }
   if (b.name === '학교' || b.name === '도서관') {
     // 학교·도서관: 건물 둘레에 나무 테라스
